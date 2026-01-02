@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PPC Dashboard - CURV Tools</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* === CURV Design System - Complete Template === */
+
+        /* Global Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: rgb(3, 12, 27);
+            color: #ffffff;
+            line-height: 1.6;
+            padding: 2rem;
+            min-height: 100vh;
+        }
+
+        /* === HEADER STYLES (CRITICAL - ALWAYS INCLUDE) === */
+
+        .curv-header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 40px;
+            background: rgba(3, 12, 27, 0.6);
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            border: 1.5px solid rgba(157, 78, 221, 0.5);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Rotating background shape animation */
+        .header-shape {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 600px;
+            height: 600px;
+            background: linear-gradient(135deg,
+                rgba(157, 78, 221, 0.15) 0%,
+                rgba(157, 78, 221, 0.05) 50%,
+                transparent 100%);
+            border-radius: 30% 70% 70% 30% / 30% 30% 70% 70%;
+            transform: translate(-50%, -50%);
+            animation: headerRotate 30s linear infinite;
+            opacity: 0.3;
+            z-index: 0;
+        }
+
+        @keyframes headerRotate {
+            from { transform: translate(-50%, -50%) rotate(0deg); }
+            to { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        .header-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.75rem;
+            position: relative;
+            z-index: 1;
+            max-width: 800px;
+        }
+
+        .hero-title {
+            font-size: 72px;
+            font-weight: 700;
+            color: #ffffff;
+            letter-spacing: -2px;
+            text-align: center;
+            text-shadow: 0 0 25px rgba(255, 255, 255, 0.6),
+                         0 0 50px rgba(255, 255, 255, 0.4),
+                         0 0 100px rgba(157, 78, 221, 0.4);
+            margin: 0;
+        }
+
+        .hero-subtitle {
+            font-size: 20px;
+            color: rgba(255, 255, 255, 0.8);
+            text-align: center;
+            margin: 0;
+            max-width: 600px;
+        }
+
+        .powered-by {
+            font-size: 14px;
+            color: rgb(157, 78, 221);
+            letter-spacing: 1px;
+            text-align: center;
+            text-transform: uppercase;
+            font-weight: 500;
+            margin-top: 0.5rem;
+        }
+
+        /* === FOOTER STYLES (CRITICAL - ALWAYS INCLUDE) === */
+
+        .curv-footer {
+            text-align: center;
+            padding: 2rem;
+            margin-top: 3rem;
+            border-top: 1px solid rgba(157, 78, 221, 0.2);
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .footer-title {
+            font-size: 16px;
+            color: #ffffff;
+            margin-bottom: 0.5rem;
+        }
+
+        .footer-subtitle {
+            font-size: 12px;
+            opacity: 0.7;
+            margin-bottom: 1rem;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .footer-credits {
+            font-size: 11px;
+            opacity: 0.5;
+            color: rgba(255, 255, 255, 0.7);
+            letter-spacing: 0.5px;
+        }
+
+        /* === TAB NAVIGATION === */
+
+        .tab-nav {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(157, 78, 221, 0.2);
+            border-radius: 12px;
+            color: #ffffff;
+            cursor: pointer;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .tab:hover {
+            background: rgba(157, 78, 221, 0.1);
+            border-color: rgba(157, 78, 221, 0.4);
+        }
+
+        .tab.active {
+            background: rgb(157, 78, 221);
+            border-color: rgb(157, 78, 221);
+            box-shadow: 0 0 20px rgba(157, 78, 221, 0.4);
+        }
+
+        /* === TAB CONTENT === */
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* === PANELS === */
+
+        .panel {
+            background: linear-gradient(135deg, rgba(18, 11, 41, 0.6), rgba(13, 18, 41, 0.6));
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(157, 78, 221, 0.3);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 2rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        /* === METRICS GRID === */
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .metric-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(157, 78, 221, 0.3);
+            border-radius: 12px;
+            padding: 1.5rem;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(157, 78, 221, 0.2);
+        }
+
+        .metric-label {
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 0.5rem;
+        }
+
+        .metric-value {
+            font-size: 48px;
+            font-weight: 700;
+            letter-spacing: -1px;
+            color: rgb(157, 78, 221);
+            margin-bottom: 0.25rem;
+        }
+
+        .metric-detail {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        /* === BUTTONS === */
+
+        .btn-primary {
+            background: linear-gradient(135deg, rgb(157, 78, 221), rgb(177, 98, 241));
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 12px 32px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(157, 78, 221, 0.4);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero-title {
+                font-size: 48px;
+            }
+            .hero-subtitle {
+                font-size: 16px;
+            }
+            body {
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- ========== CURV HEADER (REQUIRED) ========== -->
+    <header class="curv-header">
+        <!-- Rotating background shape -->
+        <div class="header-shape"></div>
+
+        <!-- Header content -->
+        <div class="header-content">
+            <h1 class="hero-title">Dashboard Name</h1>
+            <p class="hero-subtitle">Description of the data being analyzed</p>
+            <p class="powered-by">POWERED BY CURV</p>
+        </div>
+    </header>
+
+    <!-- ========== TAB NAVIGATION ========== -->
+    <div class="tab-nav">
+        <button class="tab active" data-tab="overview">📊 OVERVIEW</button>
+        <button class="tab" data-tab="explorer">🔍 EXPLORER</button>
+        <button class="tab" data-tab="funnel">📈 FUNNEL</button>
+        <button class="tab" data-tab="opportunities">💎 OPPORTUNITIES</button>
+    </div>
+
+    <!-- ========== OVERVIEW TAB ========== -->
+    <div id="overview-tab" class="tab-content active">
+        <!-- Metrics Grid -->
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <div class="metric-label">TOTAL SPEND</div>
+                <div class="metric-value">$64,027</div>
+                <div class="metric-detail">1,422 campaigns</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">TOTAL SALES</div>
+                <div class="metric-value">$320,758</div>
+                <div class="metric-detail">26,776 orders</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">AVG ROAS</div>
+                <div class="metric-value">5.20x</div>
+                <div class="metric-detail">Return on ad spend</div>
+            </div>
+        </div>
+
+        <!-- Data Panel -->
+        <div class="panel">
+            <h2 style="margin-bottom: 1rem;">Performance Summary</h2>
+            <p>Your dashboard content goes here...</p>
+        </div>
+    </div>
+
+    <!-- ========== EXPLORER TAB ========== -->
+    <div id="explorer-tab" class="tab-content">
+        <div class="panel">
+            <h2>Explorer Content</h2>
+            <p>Searchable tables and filters...</p>
+        </div>
+    </div>
+
+    <!-- ========== FUNNEL TAB ========== -->
+    <div id="funnel-tab" class="tab-content">
+        <div class="panel">
+            <h2>Funnel Visualization</h2>
+            <p>Customer journey funnel...</p>
+        </div>
+    </div>
+
+    <!-- ========== OPPORTUNITIES TAB ========== -->
+    <div id="opportunities-tab" class="tab-content">
+        <div class="panel">
+            <h2>Opportunities</h2>
+            <p>Hidden gems and bottlenecks...</p>
+        </div>
+    </div>
+
+    <!-- ========== CURV FOOTER (REQUIRED) ========== -->
+    <footer class="curv-footer">
+        <div class="footer-title">Dashboard Name</div>
+        <div class="footer-subtitle">Advanced Analytics for Amazon Sellers</div>
+        <div class="footer-credits">Produced By Danny McMillan | CURV Tools | A Seller Sessions Production 2025</div>
+    </footer>
+
+    <!-- ========== JAVASCRIPT ========== -->
+    <script>
+        // Tab switching
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                // Remove active class from all tabs and content
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+                // Add active class to clicked tab
+                tab.classList.add('active');
+
+                // Show corresponding content
+                const tabName = tab.getAttribute('data-tab');
+                document.getElementById(tabName + '-tab').classList.add('active');
+            });
+        });
+    </script>
+</body>
+</html>

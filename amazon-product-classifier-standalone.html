@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Amazon Product Classifier - Supabase Edition</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      background: rgb(3, 12, 27);
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Oxygen", "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    @keyframes headerRotate {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    header {
+      text-align: center;
+      margin: 20px 0 40px;
+      padding: 40px;
+      background: rgba(3, 12, 27, 0.6);
+      border-radius: 20px;
+      backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(157, 78, 221, 0.5);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .header-glow {
+      content: "";
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle, rgba(157, 78, 221, 0.3) 0%, transparent 70%);
+      animation: headerRotate 30s linear infinite;
+      opacity: 0.3;
+      z-index: 0;
+    }
+
+    .header-content {
+      position: relative;
+      z-index: 1;
+    }
+
+    h1 {
+      font-size: 72px;
+      font-weight: 700;
+      margin: 0;
+      color: #ffffff;
+      letter-spacing: -2px;
+      text-shadow: 0 0 25px rgba(255, 255, 255, 0.6), 0 0 50px rgba(255, 255, 255, 0.4), 0 0 100px rgba(157, 78, 221, 0.4);
+    }
+
+    .subtitle {
+      font-size: 20px;
+      color: rgba(255, 255, 255, 0.8);
+      margin: 12px 0 8px;
+    }
+
+    .powered-by {
+      font-size: 14px;
+      color: rgb(157, 78, 221);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      font-weight: 500;
+      margin-top: 8px;
+    }
+
+    .panel {
+      background: rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(157, 78, 221, 0.15);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+      margin-bottom: 24px;
+      animation: fadeIn 500ms ease-in-out;
+    }
+
+    .panel h2 {
+      margin: 0 0 20px;
+      color: rgb(157, 78, 221);
+      font-size: 24px;
+      font-weight: 600;
+    }
+
+    .section-label {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.5);
+      margin-bottom: 16px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 600;
+    }
+
+    .divider {
+      margin-bottom: 30px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid rgba(157, 78, 221, 0.2);
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.7);
+      font-weight: 500;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      color: white;
+      font-size: 14px;
+      transition: all 300ms ease-in-out;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: rgb(157, 78, 221);
+      box-shadow: 0 0 0 3px rgba(157, 78, 221, 0.1);
+    }
+
+    input.search-input {
+      padding: 16px;
+      font-size: 16px;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px 24px;
+      background: linear-gradient(135deg, rgb(157, 78, 221) 0%, #c084fc 100%);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 300ms ease-in-out;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      box-shadow: 0 8px 25px rgba(157, 78, 221, 0.4), 0 0 20px rgba(157, 78, 221, 0.2);
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 40px rgba(157, 78, 221, 0.5);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .status-bar {
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid #10b981;
+      border-radius: 12px;
+      padding: 16px 24px;
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      animation: fadeIn 500ms ease-in-out;
+    }
+
+    .status-badge {
+      padding: 6px 12px;
+      background: rgba(16, 185, 129, 0.2);
+      border-radius: 20px;
+      font-size: 14px;
+      color: #10b981;
+      font-weight: 500;
+    }
+
+    .logout-btn {
+      width: auto;
+      padding: 8px 16px;
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid #ef4444;
+      color: #ef4444;
+      box-shadow: none;
+    }
+
+    .logout-btn:hover {
+      background: rgba(239, 68, 68, 0.2);
+    }
+
+    .error {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid #ef4444;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 24px;
+      color: #ef4444;
+      font-size: 14px;
+      animation: fadeIn 500ms ease-in-out;
+    }
+
+    .success {
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid #10b981;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 24px;
+      color: #10b981;
+      font-size: 14px;
+      animation: fadeIn 500ms ease-in-out;
+    }
+
+    .result-card {
+      background: linear-gradient(135deg, rgb(18, 11, 41), rgb(13, 18, 41));
+      border-left: 4px solid rgb(157, 78, 221);
+      padding: 24px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      animation: fadeIn 500ms ease-in-out;
+    }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 15px;
+      border-bottom: 1px solid rgba(157, 78, 221, 0.2);
+    }
+
+    .result-badge {
+      background: linear-gradient(135deg, rgb(157, 78, 221) 0%, #c084fc 100%);
+      color: white;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .result-grid {
+      display: grid;
+      gap: 20px;
+    }
+
+    .result-field-label {
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 14px;
+      margin-bottom: 8px;
+      font-weight: 500;
+    }
+
+    .result-field-value {
+      font-size: 18px;
+      font-weight: 500;
+      color: #ffffff;
+    }
+
+    .result-field-value.primary {
+      font-size: 20px;
+      font-weight: 600;
+      color: rgb(157, 78, 221);
+    }
+
+    .browse-path {
+      font-size: 14px;
+      line-height: 1.6;
+      background: #0f172a;
+      padding: 12px;
+      border-radius: 8px;
+      border-left: 3px solid rgb(157, 78, 221);
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    footer {
+      text-align: center;
+      padding: 40px 0;
+      margin-top: 60px;
+      opacity: 0.6;
+      border-top: 1px solid rgba(157, 78, 221, 0.5);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header>
+      <div class="header-glow"></div>
+      <div class="header-content">
+        <h1>Amazon Product Classifier</h1>
+        <div class="subtitle">Search and classify Amazon products with browse node mapping</div>
+        <div class="powered-by">POWERED BY CURV</div>
+      </div>
+    </header>
+
+    <!-- Status Bar (shown when authenticated) -->
+    <div id="statusBar" class="status-bar hidden">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <span class="status-badge">● Authenticated</span>
+        <span id="userEmail" style="font-size: 14px; color: rgba(255, 255, 255, 0.7);"></span>
+      </div>
+      <button class="logout-btn" onclick="handleLogout()">LOGOUT</button>
+    </div>
+
+    <!-- Login Panel -->
+    <div id="loginPanel" class="panel">
+      <h2>Authentication Required</h2>
+
+      <!-- Phase 1: Project Configuration -->
+      <div class="divider">
+        <div class="section-label">Step 1: Project Configuration</div>
+
+        <div class="form-group">
+          <label for="supabaseUrl">Supabase URL</label>
+          <input type="text" id="supabaseUrl" value="https://snocsgxosgwglcpfkupr.supabase.co" placeholder="https://your-project.supabase.co">
+        </div>
+
+        <div class="form-group">
+          <label for="supabaseKey">Supabase Anon Key</label>
+          <input type="password" id="supabaseKey" value="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNub2NzZ3hvc2d3Z2xjcGZrdXByIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTU1MzkyMzIsImV4cCI6MjA3MTExNTIzMn0.ETA2UP6t09wXyfA5L6q01C2RexFsQ6hRe8-ePOZkLGw" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...">
+        </div>
+      </div>
+
+      <!-- Phase 2: User Authentication -->
+      <div>
+        <div class="section-label">Step 2: User Authentication</div>
+
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" placeholder="your@email.com">
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" placeholder="Your password">
+        </div>
+
+        <button id="loginBtn" onclick="handleLogin()">LOGIN</button>
+      </div>
+    </div>
+
+    <!-- Connection Test Panel -->
+    <div id="connectionPanel" class="panel hidden">
+      <h2>Test Connection</h2>
+      <button id="testBtn" onclick="testConnection()">TEST CONNECTION</button>
+    </div>
+
+    <!-- Search Panel -->
+    <div id="searchPanel" class="panel hidden">
+      <h2>Product Search</h2>
+
+      <div class="form-group">
+        <label for="searchQuery">Enter Product Keyword or Description</label>
+        <input type="text" class="search-input" id="searchQuery" placeholder="e.g., wireless bluetooth headphones">
+      </div>
+
+      <button id="searchBtn" onclick="classifyProduct()">CLASSIFY PRODUCT</button>
+    </div>
+
+    <!-- Error Display -->
+    <div id="errorMessage" class="error hidden"></div>
+
+    <!-- Success Display -->
+    <div id="successMessage" class="success hidden"></div>
+
+    <!-- Results Display -->
+    <div id="resultsContainer"></div>
+
+    <!-- Footer -->
+    <footer>
+      <div style="font-weight: 600; font-size: 16px; margin-bottom: 8px;">
+        Amazon Product Classifier - HTML Edition
+      </div>
+      <div style="font-size: 12px; color: rgba(255, 255, 255, 0.7); margin-bottom: 16px;">
+        Supabase-powered product classification with authenticated access
+      </div>
+      <div style="font-size: 11px; color: rgba(255, 255, 255, 0.7); letter-spacing: 0.5px;">
+        Produced By Danny McMillan | CURV Tools | A Seller Sessions Production 2025
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    // State
+    let authToken = '';
+    let isAuthenticated = false;
+    let isConnected = false;
+
+    // UI Elements
+    const loginPanel = document.getElementById('loginPanel');
+    const connectionPanel = document.getElementById('connectionPanel');
+    const searchPanel = document.getElementById('searchPanel');
+    const statusBar = document.getElementById('statusBar');
+    const errorMessage = document.getElementById('errorMessage');
+    const successMessage = document.getElementById('successMessage');
+    const resultsContainer = document.getElementById('resultsContainer');
+
+    // Helper Functions
+    function showError(message) {
+      errorMessage.textContent = message;
+      errorMessage.classList.remove('hidden');
+      successMessage.classList.add('hidden');
+      setTimeout(() => errorMessage.classList.add('hidden'), 5000);
+    }
+
+    function showSuccess(message) {
+      successMessage.textContent = message;
+      successMessage.classList.remove('hidden');
+      errorMessage.classList.add('hidden');
+      setTimeout(() => successMessage.classList.add('hidden'), 3000);
+    }
+
+    function setLoading(btnId, loading) {
+      const btn = document.getElementById(btnId);
+      btn.disabled = loading;
+      if (loading) {
+        btn.dataset.originalText = btn.textContent;
+        btn.textContent = 'LOADING...';
+      } else {
+        btn.textContent = btn.dataset.originalText || btn.textContent;
+      }
+    }
+
+    // Authentication
+    async function handleLogin() {
+      const url = document.getElementById('supabaseUrl').value;
+      const key = document.getElementById('supabaseKey').value;
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+
+      if (!url || !key) {
+        showError('Please enter Supabase URL and Anon Key');
+        return;
+      }
+
+      if (!email || !password) {
+        showError('Please enter email and password');
+        return;
+      }
+
+      setLoading('loginBtn', true);
+      errorMessage.classList.add('hidden');
+
+      try {
+        const response = await fetch(`${url}/auth/v1/token?grant_type=password`, {
+          method: 'POST',
+          headers: {
+            'apikey': key,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ email, password })
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.error_description || errorData.msg || 'Login failed');
+        }
+
+        const data = await response.json();
+        authToken = data.access_token;
+        isAuthenticated = true;
+
+        // Update UI
+        document.getElementById('userEmail').textContent = email;
+        loginPanel.classList.add('hidden');
+        statusBar.classList.remove('hidden');
+        connectionPanel.classList.remove('hidden');
+
+        showSuccess('Login successful! Now test your connection.');
+      } catch (err) {
+        showError(`Authentication error: ${err.message}`);
+      } finally {
+        setLoading('loginBtn', false);
+      }
+    }
+
+    // Connection Test
+    async function testConnection() {
+      const url = document.getElementById('supabaseUrl').value;
+      const key = document.getElementById('supabaseKey').value;
+
+      setLoading('testBtn', true);
+      errorMessage.classList.add('hidden');
+
+      try {
+        const response = await fetch(`${url}/rest/v1/amazon_product_type_keyword?limit=1`, {
+          headers: {
+            'apikey': key,
+            'Authorization': `Bearer ${authToken}`
+          }
+        });
+
+        if (response.ok) {
+          isConnected = true;
+          connectionPanel.classList.add('hidden');
+          searchPanel.classList.remove('hidden');
+          showSuccess('Connection successful! You can now search for products.');
+        } else {
+          const errorText = await response.text();
+          throw new Error(`Connection failed: ${response.status} ${errorText}`);
+        }
+      } catch (err) {
+        showError(`Connection error: ${err.message}`);
+      } finally {
+        setLoading('testBtn', false);
+      }
+    }
+
+    // Product Classification
+    async function classifyProduct() {
+      const url = document.getElementById('supabaseUrl').value;
+      const key = document.getElementById('supabaseKey').value;
+      const query = document.getElementById('searchQuery').value.trim();
+
+      if (!query) {
+        showError('Please enter a product keyword');
+        return;
+      }
+
+      setLoading('searchBtn', true);
+      errorMessage.classList.add('hidden');
+      resultsContainer.innerHTML = '';
+
+      try {
+        const response = await fetch(
+          `${url}/rest/v1/amazon_product_type_keyword?or=(item_type_keyword.ilike.%25${encodeURIComponent(query)}%25,product_type.ilike.%25${encodeURIComponent(query)}%25)&limit=3`,
+          {
+            headers: {
+              'apikey': key,
+              'Authorization': `Bearer ${authToken}`,
+              'Content-Type': 'application/json'
+            }
+          }
+        );
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(`Failed to query: ${response.status} ${errorText}`);
+        }
+
+        const productTypes = await response.json();
+
+        if (productTypes.length === 0) {
+          showError('No matching products found');
+          return;
+        }
+
+        // Fetch browse nodes for each result
+        const results = await Promise.all(
+          productTypes.map(async (product) => {
+            try {
+              const browseResponse = await fetch(
+                `${url}/rest/v1/amazon_browse_node_query?item_type_keyword.eq.${encodeURIComponent(product.item_type_keyword)}&limit=1`,
+                {
+                  headers: {
+                    'apikey': key,
+                    'Authorization': `Bearer ${authToken}`,
+                    'Content-Type': 'application/json'
+                  }
+                }
+              );
+
+              if (browseResponse.ok) {
+                const browseNodes = await browseResponse.json();
+                return { ...product, browseNode: browseNodes[0] || null };
+              }
+              return { ...product, browseNode: null };
+            } catch {
+              return { ...product, browseNode: null };
+            }
+          })
+        );
+
+        displayResults(results);
+        showSuccess(`Found ${results.length} matching product(s)`);
+      } catch (err) {
+        showError(`Search error: ${err.message}`);
+      } finally {
+        setLoading('searchBtn', false);
+      }
+    }
+
+    // Display Results
+    function displayResults(results) {
+      resultsContainer.innerHTML = `
+        <h2 style="color: rgb(157, 78, 221); font-size: 32px; margin-bottom: 24px; font-weight: 600;">
+          Classification Results
+        </h2>
+      `;
+
+      results.forEach((result, index) => {
+        const card = document.createElement('div');
+        card.className = 'result-card';
+        card.style.animationDelay = `${index * 100}ms`;
+
+        card.innerHTML = `
+          <div class="result-header">
+            <span class="result-badge">Result ${index + 1}</span>
+          </div>
+          <div class="result-grid">
+            <div>
+              <div class="result-field-label">Item Type Keyword (ITK)</div>
+              <div class="result-field-value primary">${result.item_type_keyword}</div>
+            </div>
+            <div>
+              <div class="result-field-label">Product Type</div>
+              <div class="result-field-value">${result.product_type}</div>
+            </div>
+            ${result.browseNode ? `
+              <div>
+                <div class="result-field-label">Browse Node Path</div>
+                <div class="browse-path">${result.browseNode.browse_path || 'Not available'}</div>
+              </div>
+              <div>
+                <div class="result-field-label">Browse Node ID</div>
+                <div class="result-field-value primary" style="font-family: monospace;">${result.browseNode.browse_node_id || 'Not available'}</div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+
+        resultsContainer.appendChild(card);
+      });
+    }
+
+    // Logout
+    function handleLogout() {
+      authToken = '';
+      isAuthenticated = false;
+      isConnected = false;
+
+      document.getElementById('password').value = '';
+      document.getElementById('searchQuery').value = '';
+      resultsContainer.innerHTML = '';
+
+      statusBar.classList.add('hidden');
+      connectionPanel.classList.add('hidden');
+      searchPanel.classList.add('hidden');
+      loginPanel.classList.remove('hidden');
+
+      showSuccess('Logged out successfully');
+    }
+
+    // Enter key support
+    document.getElementById('password').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') handleLogin();
+    });
+
+    document.getElementById('searchQuery').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') classifyProduct();
+    });
+  </script>
+</body>
+</html>

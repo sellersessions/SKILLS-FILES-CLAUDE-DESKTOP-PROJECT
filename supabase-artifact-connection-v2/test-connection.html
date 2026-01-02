@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Supabase Connection Test</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f5f5f5;
+      padding: 20px;
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      background: white;
+      padding: 40px;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    h1 { color: #1a1a1a; margin-bottom: 10px; font-size: 24px; }
+    .subtitle { color: #666; margin-bottom: 30px; font-size: 14px; }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 15px;
+    }
+    .form-group label { font-weight: 500; font-size: 14px; color: #333; }
+    .form-group input {
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    .form-group input:focus { outline: none; border-color: #3b82f6; }
+    .button {
+      padding: 12px;
+      background: #3b82f6;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 10px;
+    }
+    .button:hover { background: #2563eb; }
+    .button:disabled { background: #9ca3af; cursor: not-allowed; }
+    .error {
+      background: #ffebee;
+      border: 1px solid #e57373;
+      padding: 15px;
+      border-radius: 6px;
+      color: #c62828;
+      margin: 20px 0;
+    }
+    .success {
+      background: #e8f5e9;
+      border: 1px solid #81c784;
+      padding: 15px;
+      border-radius: 6px;
+      color: #2e7d32;
+      margin: 20px 0;
+    }
+    .hidden { display: none; }
+    pre {
+      background: #f5f5f5;
+      padding: 15px;
+      border-radius: 6px;
+      overflow-x: auto;
+      font-size: 12px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Supabase Connection Test</h1>
+    <div class="subtitle">Test your Supabase authentication and data access</div>
+
+    <div id="configSection">
+      <div class="form-group">
+        <label for="url">Supabase Project URL</label>
+        <input type="text" id="url" placeholder="https://yourproject.supabase.co">
+      </div>
+      <div class="form-group">
+        <label for="anonKey">Anon Key</label>
+        <input type="text" id="anonKey" placeholder="eyJhbGc...">
+      </div>
+      <button class="button" onclick="initializeClient()">Initialize Client</button>
+    </div>
+
+    <div id="loginSection" class="hidden">
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input type="email" id="email" placeholder="your@email.com">
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" placeholder="Your password">
+      </div>
+      <button class="button" onclick="testLogin()">Test Login</button>
+    </div>
+
+    <div id="querySection" class="hidden">
+      <div class="form-group">
+        <label for="tableName">Table Name</label>
+        <input type="text" id="tableName" placeholder="your_table">
+      </div>
+      <button class="button" onclick="testQuery()">Test Query</button>
+      <button class="button" onclick="logout()" style="background: #dc2626; margin-top: 10px">Logout</button>
+    </div>
+
+    <div id="result"></div>
+  </div>
+
+  <script>
+    // Supabase REST Client with Auth
+    class SupabaseRestClient {
+      constructor(url, key) {
+        this.url = url;
+        this.key = key;
+        this.authToken = key;
+      }
+
+      from(table) {
+        return new QueryBuilder(this.url, this.authToken, table);
+      }
+
+      get auth() {
+        return {
+          signInWithPassword: async ({ email, password }) => {
+            try {
+              const response = await fetch(`${this.url}/auth/v1/token?grant_type=password`, {
+                method: 'POST',
+                headers: { 'apikey': this.key, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+              });
+
+              if (!response.ok) {
+                const errorData = await response.json();
+                return { data: null, error: errorData };
+              }
+
+              const data = await response.json();
+              this.authToken = data.access_token;
+              return { data, error: null };
+            } catch (error) {
+              return { data: null, error: { message: error.message } };
+            }
+          },
+
+          signOut: async () => {
+            this.authToken = this.key;
+            return { error: null };
+          }
+        };
+      }
+    }
+
+    class QueryBuilder {
+      constructor(url, authToken, table) {
+        this.url = url;
+        this.authToken = authToken;
+        this.table = table;
+        this.selectCols = '*';
+        this.filters = [];
+        this.orderBy = null;
+        this.limitCount = 10;
+      }
+      select(columns = '*') { this.selectCols = columns; return this; }
+      limit(count) { this.limitCount = count; return this; }
+
+      async execute() {
+        try {
+          const params = [`select=${this.selectCols}`];
+          if (this.limitCount) params.push(`limit=${this.limitCount}`);
+
+          const url = `${this.url}/rest/v1/${this.table}?${params.join('&')}`;
+
+          const response = await fetch(url, {
+            headers: {
+              'apikey': this.authToken,
+              'Authorization': `Bearer ${this.authToken}`,
+              'Content-Type': 'application/json'
+            }
+          });
+
+          if (!response.ok) {
+            const errorData = await response.json().catch(() => ({ message: response.statusText }));
+            return { data: null, error: errorData };
+          }
+
+          const data = await response.json();
+          return { data, error: null };
+        } catch (error) {
+          return { data: null, error: { message: error.message } };
+        }
+      }
+    }
+
+    let supabase;
+
+    function showResult(message, isError = false) {
+      const resultDiv = document.getElementById('result');
+      resultDiv.className = isError ? 'error' : 'success';
+      resultDiv.innerHTML = message;
+      resultDiv.classList.remove('hidden');
+    }
+
+    function initializeClient() {
+      const url = document.getElementById('url').value.trim();
+      const anonKey = document.getElementById('anonKey').value.trim();
+
+      if (!url || !anonKey) {
+        showResult('Please provide both URL and anon key', true);
+        return;
+      }
+
+      supabase = new SupabaseRestClient(url, anonKey);
+
+      document.getElementById('configSection').classList.add('hidden');
+      document.getElementById('loginSection').classList.remove('hidden');
+      showResult('Client initialized! Now test login with your Supabase Auth credentials.');
+    }
+
+    async function testLogin() {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value.trim();
+
+      if (!email || !password) {
+        showResult('Please provide both email and password', true);
+        return;
+      }
+
+      showResult('Attempting login...');
+
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+
+      if (error) {
+        showResult(`Login failed: ${error.message || JSON.stringify(error)}`, true);
+      } else {
+        showResult('Login successful! Access token received. Now test a data query.');
+        document.getElementById('loginSection').classList.add('hidden');
+        document.getElementById('querySection').classList.remove('hidden');
+      }
+    }
+
+    async function testQuery() {
+      const tableName = document.getElementById('tableName').value.trim();
+
+      if (!tableName) {
+        showResult('Please provide a table name', true);
+        return;
+      }
+
+      showResult('Querying data...');
+
+      const { data, error } = await supabase.from(tableName).select('*').limit(5).execute();
+
+      if (error) {
+        showResult(`Query failed: ${error.message || JSON.stringify(error)}<br><br>
+          <strong>Common causes:</strong><br>
+          - Table name is incorrect<br>
+          - Row Level Security policy blocking access<br>
+          - Invalid permissions`, true);
+      } else {
+        showResult(`Query successful! Retrieved ${data.length} rows:<pre>${JSON.stringify(data, null, 2)}</pre>`);
+      }
+    }
+
+    function logout() {
+      supabase.auth.signOut();
+      document.getElementById('querySection').classList.add('hidden');
+      document.getElementById('loginSection').classList.remove('hidden');
+      showResult('Logged out successfully');
+    }
+  </script>
+</body>
+</html>

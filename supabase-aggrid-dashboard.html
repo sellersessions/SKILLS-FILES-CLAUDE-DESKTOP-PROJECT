@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orblue Inventory Dashboard</title>
+    
+    <!-- AG Grid CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ag-grid-community@31.0.0/styles/ag-grid.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ag-grid-community@31.0.0/styles/ag-theme-alpine.css">
+
+    <!-- Supabase JS -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <!-- AG Grid Enterprise JS -->
+    <script src="https://cdn.jsdelivr.net/npm/ag-grid-enterprise@31.0.0/dist/ag-grid-enterprise.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+        }
+
+        body.login-mode {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        body.dashboard-mode {
+            background: #f5f5f5;
+        }
+
+        .container {
+            width: 100%;
+        }
+
+        .container.login-container {
+            max-width: 1400px;
+            margin: 20px;
+        }
+
+        .login-card {
+            background: white;
+            border-radius: 12px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .login-card h1 {
+            color: #333;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 28px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .error-message {
+            background: #fee;
+            color: #c33;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .dashboard {
+            background: white;
+            padding: 20px;
+            display: none;
+            height: 100vh;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .dashboard-header h1 {
+            color: #333;
+            font-size: 24px;
+        }
+
+        .toolbar {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+            padding: 12px 16px;
+            background: #f9f9f9;
+            border-radius: 6px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .toolbar label {
+            font-weight: 500;
+            color: #555;
+        }
+
+        .store-filter {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+        }
+
+        .store-select-container {
+            position: relative;
+            min-width: 250px;
+        }
+
+        .store-select-trigger {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            background: white;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            min-height: 38px;
+        }
+
+        .store-select-trigger:hover {
+            border-color: #999;
+        }
+
+        .store-select-trigger.open {
+            border-color: #667eea;
+            box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.1);
+        }
+
+        .store-select-arrow {
+            margin-left: 8px;
+            transition: transform 0.2s;
+        }
+
+        .store-select-trigger.open .store-select-arrow {
+            transform: rotate(180deg);
+        }
+
+        .store-select-dropdown {
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            max-height: 300px;
+            overflow-y: auto;
+            z-index: 1000;
+            display: none;
+        }
+
+        .store-select-dropdown.open {
+            display: block;
+        }
+
+        .store-option {
+            padding: 8px 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: background 0.15s;
+        }
+
+        .store-option:hover {
+            background: #f5f5f5;
+        }
+
+        .store-option input[type="checkbox"] {
+            cursor: pointer;
+        }
+
+        .store-option label {
+            cursor: pointer;
+            flex: 1;
+            margin: 0;
+            user-select: none;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .user-email {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .btn-logout {
+            padding: 8px 16px;
+            background: #f44336;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .btn-logout:hover {
+            background: #d32f2f;
+        }
+
+        .grid-container {
+            flex: 1;
+            width: 100%;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container login-container" id="container">
+        <!-- Login Form -->
+        <div id="loginSection" class="login-card">
+            <h1>🔐 Login</h1>
+            <div id="loginError" class="error-message hidden"></div>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" required placeholder="your.email@example.com">
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" required placeholder="••••••••">
+                </div>
+                <button type="submit" class="btn" id="loginBtn">Sign In</button>
+            </form>
+        </div>
+
+        <!-- Dashboard -->
+        <div id="dashboardSection" class="dashboard hidden">
+            <div class="dashboard-header">
+                <h1>📦 Orblue FBA Inventory Dashboard</h1>
+                <div class="user-info">
+                    <span class="user-email" id="userEmail"></span>
+                    <button class="btn-logout" id="logoutBtn">Logout</button>
+                </div>
+            </div>
+            <div class="toolbar">
+                <div class="store-filter">
+                    <label>Stores:</label>
+                    <div class="store-select-container">
+                        <div class="store-select-trigger" id="storeSelectTrigger">
+                            <span id="storeSelectLabel">All Stores</span>
+                            <span class="store-select-arrow">▼</span>
+                        </div>
+                        <div class="store-select-dropdown" id="storeSelectDropdown">
+                            <!-- Options will be populated dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div id="loadingMessage" class="loading">Loading inventory data...</div>
+            <div id="myGrid" class="ag-theme-alpine grid-container hidden"></div>
+        </div>
+    </div>
+
+    <script>
+        // ⚠️ REPLACE THESE WITH YOUR SUPABASE CREDENTIALS
+        const SUPABASE_URL = 'https://snocsgxosgwglcpfkupr.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNub2NzZ3hvc2d3Z2xjcGZrdXByIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTU1MzkyMzIsImV4cCI6MjA3MTExNTIzMn0.ETA2UP6t09wXyfA5L6q01C2RexFsQ6hRe8-ePOZkLGw';
+
+        // Initialize Supabase client
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // DOM Elements
+        const container = document.getElementById('container');
+        const loginSection = document.getElementById('loginSection');
+        const dashboardSection = document.getElementById('dashboardSection');
+        const loginForm = document.getElementById('loginForm');
+        const loginError = document.getElementById('loginError');
+        const loginBtn = document.getElementById('loginBtn');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const userEmail = document.getElementById('userEmail');
+        const loadingMessage = document.getElementById('loadingMessage');
+        const gridDiv = document.getElementById('myGrid');
+        const storeSelectTrigger = document.getElementById('storeSelectTrigger');
+        const storeSelectLabel = document.getElementById('storeSelectLabel');
+        const storeSelectDropdown = document.getElementById('storeSelectDropdown');
+
+        // AG Grid column definitions
+        const columnDefs = [
+            { field: 'store_key', headerName: 'Store', width: 120, pinned: 'left' },
+            { field: 'sku', headerName: 'SKU', width: 150, pinned: 'left' },
+            { field: 'asin', headerName: 'ASIN', width: 120 },
+            { field: 'group_name', headerName: 'Group', width: 200 },
+            { field: 'variant_label', headerName: 'Variant', width: 150 },
+            {
+                headerName: 'Days of Supply',
+                children: [
+                    { field: 'fulfillable_days', headerName: 'Fulfillable', width: 120, type: 'numericColumn', sort: 'asc' },
+                    { field: 'processing_days', headerName: 'Processing', width: 120, type: 'numericColumn' },
+                    { field: 'inbound_days', headerName: 'Inbound', width: 110, type: 'numericColumn' },
+                    { field: 'total_days_naive', headerName: 'Total', width: 100, type: 'numericColumn', hide: true },
+                ]
+            },
+            {
+                headerName: 'Inventory',
+                children: [
+                    { field: 'sellable_now', headerName: 'Sellable', width: 100, type: 'numericColumn' },
+                    { field: 'processing_quantity', headerName: 'Processing', width: 110, type: 'numericColumn' },
+                    { field: 'inbound_quantity', headerName: 'Inbound', width: 100, type: 'numericColumn' },
+                    { field: 'total_quantity', headerName: 'Total Qty', width: 100, type: 'numericColumn', hide: true },
+                ]
+            },
+            {
+                headerName: 'Units sold',
+                children: [
+                    { field: 'units_sold_7d', headerName: '7d', width: 100, type: 'numericColumn', hide: true },
+                    { field: 'units_sold_28d', headerName: '28d', width: 110, type: 'numericColumn', hide: true },
+                ]
+            },
+            {
+                headerName: 'Daily Rate',
+                children: [
+                    { field: 'rate_7d', headerName: '7d', width: 100, type: 'numericColumn', valueFormatter: params => params.value ? parseFloat(params.value).toFixed(2) : '' },
+                    { field: 'rate_28d', headerName: '28d', width: 100, type: 'numericColumn', valueFormatter: params => params.value ? parseFloat(params.value).toFixed(2) : '' },
+                    { field: 'rate', headerName: 'Avg', width: 100, type: 'numericColumn', valueFormatter: params => params.value ? parseFloat(params.value).toFixed(2) : '' },
+                ]
+            },
+            { field: 'product_name', headerName: 'Product Name', width: 350 },
+            { field: 'updated_at', headerName: 'Updated', width: 180, hide: true, valueFormatter: params => params.value ? new Date(params.value).toLocaleString() : '' }
+        ];
+
+        // AG Grid options
+        const gridOptions = {
+            columnDefs: columnDefs,
+            defaultColDef: {
+                sortable: true,
+                filter: true,
+                resizable: true
+            },
+            pagination: true,
+            paginationPageSize: 50,
+            paginationPageSizeSelector: [25, 50, 100, 200],
+            rowSelection: 'multiple',
+            suppressRowClickSelection: true,
+            enableCellTextSelection: true,
+            animateRows: true,
+            sideBar: {
+                toolPanels: [
+                    {
+                        id: 'columns',
+                        labelDefault: 'Columns',
+                        labelKey: 'columns',
+                        iconKey: 'columns',
+                        toolPanel: 'agColumnsToolPanel',
+                        toolPanelParams: {
+                            suppressRowGroups: true,
+                            suppressValues: true,
+                            suppressPivots: true,
+                            suppressPivotMode: true,
+                        }
+                    },
+                    {
+                        id: 'filters',
+                        labelDefault: 'Filters',
+                        labelKey: 'filters',
+                        iconKey: 'filter',
+                        toolPanel: 'agFiltersToolPanel',
+                    },
+                ],
+                position: 'right',
+                defaultToolPanel: null,
+            }
+        };
+
+        let gridApi;
+        let availableStores = [];
+        let selectedStores = [];
+
+        // URL Hash Management Functions
+        function getHashParams() {
+            const hash = window.location.hash.substring(1);
+            const params = new URLSearchParams(hash);
+            return {
+                stores: params.get('store') ? params.get('store').split(',') : null,
+                sort: params.get('sort') || null
+            };
+        }
+
+        function setHashParams(params) {
+            const searchParams = new URLSearchParams();
+            if (params.stores && params.stores.length > 0) {
+                searchParams.set('store', params.stores.join(','));
+            }
+            if (params.sort) {
+                searchParams.set('sort', params.sort);
+            }
+            window.location.hash = searchParams.toString();
+        }
+
+        // Check if user is already logged in
+        checkAuth();
+
+        async function checkAuth() {
+            const { data: { session } } = await supabase.auth.getSession();
+            if (session) {
+                showDashboard(session.user);
+            } else {
+                document.body.classList.add('login-mode');
+            }
+        }
+
+        // Login form submission
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            loginError.classList.add('hidden');
+            loginBtn.disabled = true;
+            loginBtn.textContent = 'Signing in...';
+
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
+            const { data, error } = await supabase.auth.signInWithPassword({
+                email: email,
+                password: password
+            });
+
+            if (error) {
+                loginError.textContent = error.message;
+                loginError.classList.remove('hidden');
+                loginBtn.disabled = false;
+                loginBtn.textContent = 'Sign In';
+            } else {
+                showDashboard(data.user);
+            }
+        });
+
+        // Logout
+        logoutBtn.addEventListener('click', async () => {
+            await supabase.auth.signOut();
+            document.body.classList.remove('dashboard-mode');
+            document.body.classList.add('login-mode');
+            container.classList.add('login-container');
+            loginSection.classList.remove('hidden');
+            dashboardSection.classList.add('hidden');
+            loginForm.reset();
+        });
+
+        // Custom dropdown functions
+        function toggleDropdown() {
+            const isOpen = storeSelectDropdown.classList.contains('open');
+            if (isOpen) {
+                closeDropdown();
+            } else {
+                openDropdown();
+            }
+        }
+
+        function openDropdown() {
+            storeSelectDropdown.classList.add('open');
+            storeSelectTrigger.classList.add('open');
+        }
+
+        function closeDropdown() {
+            storeSelectDropdown.classList.remove('open');
+            storeSelectTrigger.classList.remove('open');
+        }
+
+        function updateStoreLabel() {
+            if (selectedStores.length === 0) {
+                storeSelectLabel.textContent = 'All Stores';
+            } else if (selectedStores.length === 1) {
+                storeSelectLabel.textContent = selectedStores[0];
+            } else {
+                storeSelectLabel.textContent = `${selectedStores.length} stores selected`;
+            }
+        }
+
+        async function handleStoreChange() {
+            updateStoreLabel();
+
+            // Update URL hash
+            setHashParams({
+                stores: selectedStores,
+                sort: 'rate_desc'
+            });
+
+            // Show loading message
+            loadingMessage.classList.remove('hidden');
+            gridDiv.classList.add('hidden');
+
+            // Reload data with new filter
+            const storeKeys = selectedStores.length === 0 ? null : selectedStores;
+            await loadInventoryData(storeKeys);
+        }
+
+        // Load available stores from database
+        async function loadAvailableStores() {
+            try {
+                const { data, error } = await supabase
+                    .from('orblue_fba_sku_dos')
+                    .select('store_key')
+                    .not('store_key', 'is', null)
+                    .order('store_key');
+
+                if (error) {
+                    throw error;
+                }
+
+                // Get unique store keys
+                const uniqueStores = [...new Set(data.map(row => row.store_key))];
+                availableStores = uniqueStores;
+
+                // Load settings from URL hash
+                const hashParams = getHashParams();
+                if (hashParams.stores && hashParams.stores.length > 0) {
+                    selectedStores = hashParams.stores;
+                } else {
+                    selectedStores = [];
+                }
+
+                // Populate custom dropdown
+                storeSelectDropdown.innerHTML = '';
+
+                // Add "All Stores" option
+                const allOption = document.createElement('div');
+                allOption.className = 'store-option';
+                allOption.innerHTML = `
+                    <input type="checkbox" id="store-all" ${selectedStores.length === 0 ? 'checked' : ''}>
+                    <label for="store-all">All Stores</label>
+                `;
+                allOption.addEventListener('click', (e) => {
+                    if (e.target.tagName !== 'INPUT') {
+                        e.preventDefault();
+                        const checkbox = allOption.querySelector('input');
+                        checkbox.checked = !checkbox.checked;
+                    }
+
+                    if (allOption.querySelector('input').checked) {
+                        selectedStores = [];
+                        // Uncheck all other checkboxes
+                        storeSelectDropdown.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+                            if (cb.id !== 'store-all') cb.checked = false;
+                        });
+                        handleStoreChange();
+                    }
+                });
+                storeSelectDropdown.appendChild(allOption);
+
+                // Add individual store options
+                uniqueStores.forEach(store => {
+                    const option = document.createElement('div');
+                    option.className = 'store-option';
+                    const isChecked = selectedStores.includes(store);
+                    option.innerHTML = `
+                        <input type="checkbox" id="store-${store}" value="${store}" ${isChecked ? 'checked' : ''}>
+                        <label for="store-${store}">${store}</label>
+                    `;
+                    option.addEventListener('click', (e) => {
+                        if (e.target.tagName !== 'INPUT') {
+                            e.preventDefault();
+                            const checkbox = option.querySelector('input');
+                            checkbox.checked = !checkbox.checked;
+                        }
+
+                        const checkbox = option.querySelector('input');
+                        const value = checkbox.value;
+
+                        if (checkbox.checked) {
+                            if (!selectedStores.includes(value)) {
+                                selectedStores.push(value);
+                            }
+                            // Uncheck "All Stores"
+                            document.getElementById('store-all').checked = false;
+                        } else {
+                            selectedStores = selectedStores.filter(s => s !== value);
+                            // If nothing selected, check "All Stores"
+                            if (selectedStores.length === 0) {
+                                document.getElementById('store-all').checked = true;
+                            }
+                        }
+
+                        handleStoreChange();
+                    });
+                    storeSelectDropdown.appendChild(option);
+                });
+
+                updateStoreLabel();
+
+                // Setup dropdown toggle
+                storeSelectTrigger.addEventListener('click', toggleDropdown);
+
+                // Close dropdown when clicking outside
+                document.addEventListener('click', (e) => {
+                    if (!storeSelectTrigger.contains(e.target) && !storeSelectDropdown.contains(e.target)) {
+                        closeDropdown();
+                    }
+                });
+            } catch (error) {
+                console.error('Error loading stores:', error);
+            }
+        }
+
+        // Show dashboard and load data
+        async function showDashboard(user) {
+            document.body.classList.remove('login-mode');
+            document.body.classList.add('dashboard-mode');
+            container.classList.remove('login-container');
+            loginSection.classList.add('hidden');
+            dashboardSection.classList.remove('hidden');
+            userEmail.textContent = user.email;
+
+            // Initialize AG Grid
+            gridApi = agGrid.createGrid(gridDiv, gridOptions);
+
+            // Load available stores and populate filter
+            await loadAvailableStores();
+
+            // Load data from Supabase based on URL hash or default settings
+            const hashParams = getHashParams();
+            const selectedStores = hashParams.stores || null;
+            await loadInventoryData(selectedStores);
+        }
+
+        // Load data from materialized view
+        async function loadInventoryData(storeKeys = null) {
+            try {
+                let query = supabase
+                    .from('orblue_fba_sku_dos')
+                    .select('*')
+                    .not('rate', 'is', null)
+                    .gt('rate', 0)
+                    .order('rate', { ascending: false });
+
+                // Apply store filter if specified
+                if (storeKeys && storeKeys.length > 0) {
+                    query = query.in('store_key', storeKeys);
+                }
+
+                const { data, error } = await query;
+
+                if (error) {
+                    throw error;
+                }
+
+                loadingMessage.classList.add('hidden');
+                gridDiv.classList.remove('hidden');
+                gridApi.setGridOption('rowData', data);
+            } catch (error) {
+                loadingMessage.textContent = 'Error loading data: ' + error.message;
+                console.error('Error loading inventory data:', error);
+            }
+        }
+    </script>
+</body>
+</html>
